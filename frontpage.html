@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+</head>
+<body class="bg-gradient-to-br from-blue-400 to-indigo-500 dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-8 w-full max-w-md text-center">
+    
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-200">🌦 Weather App</h1>
+      <button id="themeToggle" class="p-3 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-yellow-400">🌙</button>
+    </div>
+
+    <!-- Input Form -->
+    <div class="flex mb-6">
+      <input id="cityInput" type="text" placeholder="Enter city..."
+        class="flex-1 px-4 py-3 rounded-l-2xl border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200" />
+      <button onclick="goToHome()" class="bg-blue-500 text-white px-6 py-3 rounded-r-2xl hover:bg-blue-600">
+        Search
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Dark Mode Toggle
+    const toggleBtn = document.getElementById("themeToggle");
+    toggleBtn.addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      toggleBtn.textContent = document.documentElement.classList.contains("dark") ? "☀" : "🌙";
+    });
+
+    // Redirect to homepage with city name
+    function goToHome() {
+      const city = document.getElementById("cityInput").value.trim();
+      if (!city) {
+        alert("Please enter a city name");
+        return;
+      }
+      window.location.href = `homepage.html?city=${encodeURIComponent(city)}`;
+    }
+    
+  </script>
+</body>
+</html>

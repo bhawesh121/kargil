@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h2>Weather-Wise</h2>
+
+        <div class="status">
+          <p class="stat">Status</p>
+          <p class="danger">Dangerous</p>
+        </div>
+
+        <div class="location">
+            <p class="area">Select Area</p>
+            <input type="text" class="loc" placeholder="Enter city name" /><br><br>
+            <button id="locSubmit" onclick="loadWeatherFromInput()">Search</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Section -->
+    <main class="main">
+      <h1>18°</h1>
+      <h2>SYDNEY</h2>
+      <p class="range">H: 29° &nbsp;&nbsp; L: 12°</p>
+      <div class="current-weather">
+        <p class="condition">Stormy with partly cloudy</p>
+      </div>
+
+      <div class="forecast">
+        <div class="day"><p>Sunday</p><span>28°</span></div>
+        <div class="day"><p>Monday</p><span>26°</span></div>
+        <div class="day"><p>Tuesday</p><span>27°</span></div>
+        <div class="day"><p>Wednesday</p><span>23°</span></div>
+        <div class="day"><p>Thursday</p><span>30°</span></div>
+        <div class="day"><p>Friday</p><span>25°</span></div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside class="rightbar">
+      <div class="info">
+        <p class="info-text">
+          With real time data and advanced technology, we provide reliable forecasts for any location.
+        </p>
+      </div>
+        
+      <div class="rightbar-card">
+        <div class="recent">
+          <h3>Recently Searched</h3>
+          <div class="city-boxes"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const apiKey = "fcc46fc83ace4a96ab991245251909"; // Replace with your WeatherAPI key
+    const cityBoxesContainer = document.querySelector(".city-boxes");
+
+    // Get city name from query string (?city=...)
+    const params = new URLSearchParams(window.location.search);
+    const city = params.get("city") || "Sydney"; // fallback if no city provided
+
+    async function loadWeather() {
+      try {
+        const response = await fetch(`https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${city}&days=6&aqi=no&alerts=no`);
+        if (!response.ok) throw new Error("City not found");
+        const data = await response.json();
+
+        // Update Main
+        document.querySelector("main h1").textContent = `${data.current.temp_c}°`;
+        document.querySelector("main h2").textContent = data.location.name.toUpperCase();
+        document.querySelector(".condition").textContent = data.current.condition.text;
+        document.querySelector(".range").textContent = `H: ${data.forecast.forecastday[0].day.maxtemp_c}°  L: ${data.forecast.forecastday[0].day.mintemp_c}°`;
+
+        // Update forecast (next 6 days)
+        const forecastDays = document.querySelectorAll(".forecast .day span");
+        data.forecast.forecastday.forEach((day, index) => {
+          if (forecastDays[index]) {
+            forecastDays[index].textContent = `${day.day.avgtemp_c}°`;
+          }
+        });
+
+        // Fill sidebar input with current city
+        document.querySelector(".loc").value = data.location.name;
+
+        // Update recently searched
+        updateRecentlySearched(data.location.name, data.current.temp_c, data.current.condition.text);
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+
+    function updateRecentlySearched(cityName, temp, condition) {
+        let recent = JSON.parse(localStorage.getItem("recentCities")) || [];
+
+        // Remove if city already exists
+        recent = recent.filter(item => item.name.toLowerCase() !== cityName.toLowerCase());
+
+        // Add to front
+        recent.unshift({ name: cityName, temp: temp, condition: condition });
+
+        // Keep only 2 recent
+        if (recent.length > 2) recent = recent.slice(0, 2);
+
+        localStorage.setItem("recentCities", JSON.stringify(recent));
+        renderRecentlySearched();
+    }
+
+    function renderRecentlySearched() {
+      const recent = JSON.parse(localStorage.getItem("recentCities")) || [];
+      cityBoxesContainer.innerHTML = "";
+      recent.forEach(city => {
+        const div = document.createElement("div");
+        div.classList.add("city");
+        div.innerHTML = `<h4>${city.name}</h4><span>${city.temp}° | ${city.condition}</span>`;
+        cityBoxesContainer.appendChild(div);
+      });
+    }
+
+    // Allow search from sidebar input
+    const locInput = document.querySelector(".loc");
+    locInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        const newCity = locInput.value.trim();
+        if (newCity) {
+          window.location.href = `homepage.html?city=${encodeURIComponent(newCity)}`;
+        }
+      }
+    });
+
+    async function loadWeatherFromInput() {
+    const cityInput = document.querySelector(".loc").value.trim();
+    if (!cityInput) {
+        alert("Please enter a city name");
+        return;
+    }
+
+    try {
+        const response = await fetch(`https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${cityInput}&days=6&aqi=no&alerts=no`);
+        if (!response.ok) throw new Error("City not found");
+        const data = await response.json();
+
+        // Update Main
+        document.querySelector("main h1").textContent = `${data.current.temp_c}°`;
+        document.querySelector("main h2").textContent = data.location.name.toUpperCase();
+        document.querySelector(".condition").textContent = data.current.condition.text;
+        document.querySelector(".range").textContent = `H: ${data.forecast.forecastday[0].day.maxtemp_c}°  L: ${data.forecast.forecastday[0].day.mintemp_c}°`;
+
+        // Update forecast (next 6 days)
+        const forecastDays = document.querySelectorAll(".forecast .day span");
+        data.forecast.forecastday.forEach((day, index) => {
+            if (forecastDays[index]) {
+                forecastDays[index].textContent = `${day.day.avgtemp_c}°`;
+            }
+        });
+
+        // Fill sidebar input with current city
+        document.querySelector(".loc").value = data.location.name;
+
+        // Update recently searched
+        updateRecentlySearched(data.location.name, data.current.temp_c, data.current.condition.text);
+        } catch (error) {
+        alert("Error: " + error.message);
+    }
+}
+
+    // Initial load
+    renderRecentlySearched();
+    loadWeather();
+  </script>
+</body>
+</html>
